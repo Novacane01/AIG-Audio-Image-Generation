@@ -1,0 +1,66 @@
+[
+  {
+    "id": "/m/09x0r",
+    "label":  "speech",
+    "coord_x": 965,
+    "coord_y": 1145,
+    "file_name": "people.png",
+    "layer": 3
+  },
+  {
+    "id": "/m/04rlf",
+    "label": "music",
+    "coord_x": 335,
+    "coord_y": 1185,
+    "file_name": "musician.png",
+    "layer": 3
+  },
+  {
+    "id": "/m/015p6",
+    "label":  "bird",
+    "coord_x": 1300,
+    "coord_y": 300,
+    "file_name": "birds.png",
+    "layer": 3
+  },
+  {
+    "id": "/m/0838f",
+    "label":  "water",
+    "coord_x": 1400,
+    "coord_y": 890,
+    "file_name": "fountain.png",
+    "layer": 2
+  },
+  {
+    "id": "/m/03kmc9",
+    "label": "siren",
+    "coord_x": 2000,
+    "coord_y": 1260,
+    "file_name": "police.png",
+    "layer": 3
+  },
+  {
+    "id": "/m/01bjv",
+    "label":  "bus",
+    "coord_x": 2075,
+    "coord_y": 890,
+    "file_name": "bus.png",
+    "layer": 2
+  },
+  {
+    "id": "/m/06mb1",
+    "label":  "rain",
+    "coord_x": 1800,
+    "coord_y": 235,
+    "file_name": "rain.png",
+    "layer": 1
+  },
+  {
+    "id": "/m/0k5j",
+    "label":  "aircraft",
+    "coord_x": 830,
+    "coord_y": 275,
+    "file_name": "plane.png",
+    "layer": 1
+  }
+]
