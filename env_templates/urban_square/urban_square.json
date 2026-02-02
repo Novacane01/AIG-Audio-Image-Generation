@@ -1,18 +1,26 @@
 [
-  {
-    "id": "/m/09x0r",
-    "label":  "speech",
-    "coord_x": 965,
-    "coord_y": 1145,
-    "file_name": "people.png",
-    "layer": 3
+    {
+    "id": "/m/0k5j",
+    "label":  "aircraft",
+    "coord_x": 830,
+    "coord_y": 275,
+    "file_name": "plane.png",
+    "layer": 1
   },
   {
-    "id": "/m/04rlf",
-    "label": "music",
-    "coord_x": 335,
-    "coord_y": 1185,
-    "file_name": "musician.png",
+    "id": "/m/0395lw",
+    "label": "bell",
+    "coord_x": 885,
+    "coord_y": 455,
+    "file_name": "bell.png",
+    "layer": 2
+  },
+    {
+    "id": "/m/06mb1",
+    "label":  "rain",
+    "coord_x": 1800,
+    "coord_y": 235,
+    "file_name": "rain.png",
     "layer": 3
   },
   {
@@ -21,46 +29,80 @@
     "coord_x": 1300,
     "coord_y": 300,
     "file_name": "birds.png",
-    "layer": 3
+    "layer": 4
   },
   {
-    "id": "/m/0838f",
-    "label":  "water",
-    "coord_x": 1400,
-    "coord_y": 890,
+    "id": "/m/04k94",
+    "label":  "liquid",
+    "coord_x": 1300,
+    "coord_y": 905,
     "file_name": "fountain.png",
-    "layer": 2
+    "layer": 7
   },
   {
-    "id": "/m/03kmc9",
-    "label": "siren",
-    "coord_x": 2000,
-    "coord_y": 1260,
-    "file_name": "police.png",
-    "layer": 3
+    "id": "/m/04rlf",
+    "label": "music",
+    "coord_x": 335,
+    "coord_y": 1185,
+    "file_name": "musician.png",
+    "layer": 9
   },
   {
-    "id": "/m/01bjv",
-    "label":  "bus",
-    "coord_x": 2075,
-    "coord_y": 890,
-    "file_name": "bus.png",
-    "layer": 2
+    "id": "/m/09x0r",
+    "label":  "speech",
+    "coord_x": 1185,
+    "coord_y": 1185,
+    "file_name": "people_1.png",
+    "variants": [
+      {
+        "coord_x": 860,
+        "coord_y": 1050,
+        "file_name": "people_3.png",
+        "layer": 6
+      },
+      {
+        "coord_x": 1500,
+        "coord_y": 1075,
+        "file_name": "people_2.png",
+        "layer": 8
+      }
+    ],
+    "variant_id": "/m/03qtwd",
+    "layer": 10
   },
   {
-    "id": "/m/06mb1",
-    "label":  "rain",
-    "coord_x": 1800,
-    "coord_y": 235,
-    "file_name": "rain.png",
-    "layer": 1
+    "id": "/m/07yv9",
+    "label": "vehicle",
+    "coord_x": 2185,
+    "coord_y": 1265,
+    "file_name": "car.png",
+    "alternates": [
+      {
+        "id": "/m/03j1ly",
+        "label": "emergency vehicle",
+        "coord_x": 2185,
+        "coord_y": 1265,
+        "file_name": "police.png",
+        "layer": 12
+      }
+    ],
+    "variants": [
+      {
+        "coord_x": 2015,
+        "coord_y": 905,
+        "file_name": "bus.png",
+        "layer": 10
+      }
+    ],
+    "variant_id": "/m/012f08",
+    "layer": 11
   },
   {
-    "id": "/m/0k5j",
-    "label":  "aircraft",
-    "coord_x": 830,
-    "coord_y": 275,
-    "file_name": "plane.png",
-    "layer": 1
+    "id": "/m/0bt9lr",
+    "label": "dog",
+    "coord_x": 1555,
+    "coord_y": 1390,
+    "file_name": "dog.png",
+    "layer": 13
   }
 ]

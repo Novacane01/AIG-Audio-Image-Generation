@@ -1,6 +1,4 @@
 import json
-from cProfile import label
-
 from PIL import Image
 import os
 from pathlib import Path
@@ -13,70 +11,153 @@ class UrbanSquareTemplate:
         self.base_dir = Path(__file__).parent.resolve()
         self.data_path = self.base_dir / "urban_square.json"
         self.assets_path = self.base_dir / "assets"
-        self.base_template_path = self.assets_path / "urban_square_base.png"
+        self.base_template_path = self.assets_path / "urban_square_base_2.png"
 
         with open(self.data_path, "r") as f:
             self.data = json.load(f)
 
-        self.label_parent_map = pd.read_csv(parent_mapping_path, index_col=0)
+        self.id_parent_map = pd.read_csv(parent_mapping_path, index_col=0)
 
+        self.alternate_map = {}
         for entry in self.data:
             entry["image"] = Image.open(os.path.join(self.assets_path, entry["file_name"]))
+            if "variants" in entry:
+                for var in entry["variants"]:
+                    var["image"] = Image.open(os.path.join(self.assets_path, var["file_name"]))
+            if "alternates" in entry:
+                for alt in entry["alternates"]:
+                    alt["image"] = Image.open(os.path.join(self.assets_path, alt["file_name"]))
+                    self.alternate_map[alt["id"]] = entry["id"]
 
-    # Given a label, return the list of all of its ancestors in the ontology tree
-    def get_ancenstors(self, label: str) -> set[str]:
-        ancestors = {label}
+
+    # Given an id, return the list of all of its ancestors in the ontology tree
+    def get_ancenstors(self, id_: str) -> list[str]:
+        ancestors = [id_]
 
         # Check if the index exists before accessing it
-        if label in self.label_parent_map.index:
-            val = self.label_parent_map.loc[label]
+        if id_ in self.id_parent_map.index:
+            val = self.id_parent_map.loc[id_]
             parents = val["parent_mid"]
 
             if isinstance(parents, pd.Series):
                 for p in parents.dropna():
-                    ancestors = ancestors.union(self.get_ancenstors(p))
+                    ancestors += self.get_ancenstors(p)
             else:
                 if not pd.isna(parents):
-                    ancestors.add(parents)
+                    ancestors.append(parents)
 
         return ancestors
 
     # Generate a composite image given a list of assets supported by the environment
-    def generate_env(self, labels: list[str] | None = None, out_dir = "out"):
-        background = Image.open(self.base_template_path)
+    def generate_env(self, ids: list[str] | None = None, probs: list[float] | None = None, out_dir = "out", threshold = 0.10):
+        if ids is None:
+            ids = []
+        if probs is None:
+            probs = []
+
+        if len(ids) != len(probs):
+            raise Exception("Size of ids must equal the size of probabilities")
+
+        background = Image.open(self.base_template_path).convert("RGBA")
         background = background.resize(self.template_img_size) # Resize background to pre-determined size
 
-        if not labels: # If no labels are passed in, generate the complete image
-            for entry in sorted(self.data, key=lambda x: x["layer"]):
+        if not ids: # If no ids are passed in, generate the complete image
+            data = self.data + [var for entry in self.data if "variants" in entry for var in entry["variants"]]
+            for entry in sorted(data, key=lambda x: x["layer"]):
                 image = entry["image"]
                 x = entry["coord_x"] - image.width // 2
                 y = entry["coord_y"] - image.height // 2
                 background.paste(image, (x, y), image)
         else:
-            data = {x["id"]: x for x in self.data} # Create a mapping of id to the rest of its data
-            valid_template_ids = set(data.keys())  # Get list of ids for this template
+            data = {}
+            for x in self.data:
+                data[x["id"]] = x
+                if "alternates" in x:
+                    for alt in x["alternates"]:
+                        data[alt["id"]] = alt
 
-            # Find list of labels or an ancestor of the labels that match the ones defined in the template
-            found_labels = []
-            for label in labels:
-                ancestors = self.get_ancenstors(label)
-                common_ancestors = list(ancestors & valid_template_ids)
+            # data = {x["id"]: x for x in self.data} # Create a mapping of id to the rest of its data
+            keys, values = data.keys(), data.values()
+            valid_template_ids = set(keys) # Get list of ids for this template (including alternate ids)
+
+            # Find list of ids or an ancestor of the ids that match the ones defined in the template
+            found_ids = []
+            id_probs = []
+            for id_, prob in zip(ids, probs):
+                if prob < threshold:
+                    continue
+
+                ancestors = self.get_ancenstors(id_)
+                common_ancestors = [ancestor for ancestor in ancestors if ancestor in valid_template_ids]
                 if common_ancestors:
                     fca = common_ancestors[0] # The more specific the better, so just take the most recent ancestor
                     print(f"Common ancestor ({data[fca]["label"]}) found")
-                    found_labels.append(fca)
+                    if fca not in found_ids:
+                        found_ids.append(fca)
+                        id_probs.append(prob)
+                        valid_template_ids.remove(fca)
+                        if fca in self.alternate_map:
+                            valid_template_ids.remove(self.alternate_map[fca])
+                    else:
+                        print(f"Common ancestor ({data[fca]["label"]}) already found")
 
-            # Iterate through the sorted list of labels by their respective layer ordering
-            for label in sorted(found_labels, key=lambda l: data[l]["layer"]):
-                    label_data = data[label]
-                    image = label_data["image"]
-                    x = label_data["coord_x"] - image.width // 2
-                    y = label_data["coord_y"] - image.height // 2
-                    background.paste(image, (x, y), image)
+            # Iterate through the sorted list of ids by their respective layer ordering
+            for id_, prob in sorted(zip(found_ids, id_probs), key=lambda l: data[l[0]]["layer"]):
+                id_data = data[id_]
+
+                image = id_data["image"].convert("RGBA")
+                background = background.convert("RGBA")
+
+                x = id_data["coord_x"] - image.width // 2
+                y = id_data["coord_y"] - image.height // 2
+
+                if "variants" in id_data:
+                    idx = ids.index(id_data["variant_id"])
+                    variant_prob = probs[idx]
+                    for var in sorted(id_data["variants"], key=lambda l: l["layer"] ):
+                        variant_prob -= 1 / len(id_data["variants"])
+                        if variant_prob < 0:
+                            break
+                        img = var["image"].convert("RGBA")
+                        x_ = var["coord_x"] - image.width // 2
+                        y_ = var["coord_y"] - image.height // 2
+                        background.paste(img, (x_,y_), img)
+
+                img = image.copy()
+
+                r, g, b, a = img.split()
+                a = a.point(lambda p: int(p * prob))
+                img = Image.merge("RGBA", (r, g, b, a))
+
+                overlay = Image.new("RGBA", background.size, (0, 0, 0, 0))
+                overlay.paste(img, (x, y))
+
+                background = Image.alpha_composite(background, overlay)
 
         # Save final image to the destination folder
         try:
             os.makedirs(out_dir, exist_ok=True)
-            background.save(os.path.join(out_dir, "env_generated.png"))
+            background.save(os.path.join(out_dir, "env_generated_2.png"))
         except Exception as e:
             print(e)
+
+if __name__ == "__main__":
+    ids = [
+        "/m/09x0r",
+        "/m/04rlf",
+        "/m/015p6",
+        "/m/0838f",
+        "/m/01bjv",
+        "/m/06mb1",
+        "/m/0k5j",
+        "/m/0395lw",
+        "/m/0bt9lr",
+        "/m/07yv9",
+    "/m/03kmc9"
+    ]
+    import random
+
+    probabilities = [1 for _ in ids]
+
+    template = UrbanSquareTemplate("../../data/audioset_parent_mapping.csv")
+    template.generate_env(ids, probabilities)
