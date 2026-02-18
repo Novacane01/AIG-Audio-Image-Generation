@@ -1,3 +1,5 @@
+import os
+
 import torch
 import beats.BEATs
 from beats.BEATs import BEATs, BEATsConfig
@@ -55,7 +57,7 @@ def stream_audio_chunks(path, chunk_length_seconds = None):
 def get_label_probs(audio_path):
     label_probs = {}
 
-    for chunk in stream_audio_chunks(audio_path, 10):
+    for chunk in stream_audio_chunks(audio_path, 2):
         label_idxs, label_names, probs = beats_predict_labels(chunk[np.newaxis, :])
         for idx, name, prob in zip(label_idxs, label_names, probs):
             if idx not in label_probs:
@@ -79,20 +81,35 @@ def get_audio_summary(audio_path):
         }
     return summary
 
+
+def generate_images(path):
+    files = []
+    if os.path.isdir(path):
+        for file in os.listdir(path):
+            audio_file = os.path.join(path, file)
+            files.append(audio_file)
+    else:
+        files.append(path)
+
+    for audio_file in files:
+        print(f"Generating audio summary for {audio_file}...")
+        summary = get_audio_summary(audio_file)
+
+        print(sorted(summary.items(), key=lambda x: x[1]["max_confidence"], reverse=True)[:10])
+
+        template = UrbanSquareTemplate("data/audioset_parent_mapping.csv")
+
+        labels, probs = zip(*[(str(k).lower(), v["max_confidence"]) for k, v in summary.items()])
+
+        file_name = os.path.splitext(audio_file.split("/")[-1])[0]
+        template.generate_env(labels, probs, out_path=f"./env_templates/urban_square/out/{file_name}.png")
+
+
 if __name__ == "__main__":
     print("Loading BEATs model...")
     load_beats_model()
 
     from env_templates.urban_square.urban_square import UrbanSquareTemplate
 
-    audio_file = "./test_sounds/city_sounds/sound_excerpts/rain_heavy_traffic.wav"
-    print(f"Generating audio summary for {audio_file}...")
-    summary = get_audio_summary(audio_file)
-
-    print(sorted(summary.items(), key=lambda x: x[1]["max_confidence"], reverse=True)[:10])
-
-    template = UrbanSquareTemplate("data/audioset_parent_mapping.csv")
-
-    labels, probs = zip(*[(str(k).lower(), v["max_confidence"]) for k, v in summary.items()])
-
-    template.generate_env(labels, probs, out_dir="./env_templates/urban_square/out")
+    _dir = "./test_sounds/city_sounds/sound_excerpts/"
+    generate_images(_dir)

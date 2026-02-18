@@ -37,38 +37,54 @@
     "coord_x": 1300,
     "coord_y": 905,
     "file_name": "fountain.png",
-    "layer": 7
+    "layer": 6
   },
   {
     "id": "/m/04rlf",
     "label": "music",
-    "coord_x": 335,
-    "coord_y": 1185,
-    "file_name": "musician.png",
+    "coord_x": 1200,
+    "coord_y": 1265,
+    "file_name": "guitarist.png",
+    "layer": 10
+  },
+  {
+    "id": "/m/0l14md",
+    "label": "percussion",
+    "coord_x": 1350,
+    "coord_y": 1190,
+    "file_name": "drummer.png",
     "layer": 9
+  },
+  {
+    "id": "/m/01kcd",
+    "label": "brass instrument",
+    "coord_x": 1570,
+    "coord_y": 1150,
+    "file_name": "saxophonist.png",
+    "layer": 8
   },
   {
     "id": "/m/09x0r",
     "label":  "speech",
-    "coord_x": 1185,
-    "coord_y": 1185,
+    "coord_x": 235,
+    "coord_y": 1190,
     "file_name": "people_1.png",
     "variants": [
       {
-        "coord_x": 860,
-        "coord_y": 1050,
-        "file_name": "people_3.png",
-        "layer": 6
+        "coord_x": 1840,
+        "coord_y": 1065,
+        "file_name": "people_2.png",
+        "layer": 7
       },
       {
-        "coord_x": 1500,
-        "coord_y": 1075,
-        "file_name": "people_2.png",
-        "layer": 8
+        "coord_x": 855,
+        "coord_y": 1050,
+        "file_name": "people_3.png",
+        "layer": 5
       }
     ],
     "variant_id": "/m/03qtwd",
-    "layer": 10
+    "layer": 11
   },
   {
     "id": "/m/07yv9",
@@ -94,14 +110,14 @@
         "layer": 10
       }
     ],
-    "variant_id": "/m/012f08",
+    "variant_id": "/m/0btp2",
     "layer": 11
   },
   {
     "id": "/m/0bt9lr",
     "label": "dog",
-    "coord_x": 1555,
-    "coord_y": 1390,
+    "coord_x": 1580,
+    "coord_y": 1480,
     "file_name": "dog.png",
     "layer": 13
   }

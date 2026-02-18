@@ -1,8 +1,26 @@
 import json
+import math
+
 from PIL import Image
 import os
 from pathlib import Path
 import pandas as pd
+
+
+def get_image(background, id_data, prob):
+    image = id_data["image"].convert("RGBA")
+    background = background.convert("RGBA")
+    x = id_data["coord_x"] - image.width // 2
+    y = id_data["coord_y"] - image.height // 2
+    img = image.copy()
+    r, g, b, a = img.split()
+    a = a.point(lambda p: int(p * math.ceil(prob * 3) / 3))
+    img = Image.merge("RGBA", (r, g, b, a))
+    overlay = Image.new("RGBA", background.size, (0, 0, 0, 0))
+    overlay.paste(img, (x, y))
+
+    return overlay, id_data["layer"]
+
 
 class UrbanSquareTemplate:
     template_img_size = (2624,1632)
@@ -29,6 +47,10 @@ class UrbanSquareTemplate:
                     alt["image"] = Image.open(os.path.join(self.assets_path, alt["file_name"]))
                     self.alternate_map[alt["id"]] = entry["id"]
 
+                    if "variants" in entry:
+                        alt["variants"] = entry["variants"]
+                        alt["variant_id"] = entry["variant_id"]
+
 
     # Given an id, return the list of all of its ancestors in the ontology tree
     def get_ancenstors(self, id_: str) -> list[str]:
@@ -49,7 +71,7 @@ class UrbanSquareTemplate:
         return ancestors
 
     # Generate a composite image given a list of assets supported by the environment
-    def generate_env(self, ids: list[str] | None = None, probs: list[float] | None = None, out_dir = "out", threshold = 0.10):
+    def generate_env(self, ids: list[str] | None = None, probs: list[float] | None = None, out_path = None, threshold = 0.10):
         if ids is None:
             ids = []
         if probs is None:
@@ -98,48 +120,35 @@ class UrbanSquareTemplate:
                         valid_template_ids.remove(fca)
                         if fca in self.alternate_map:
                             valid_template_ids.remove(self.alternate_map[fca])
+
                     else:
                         print(f"Common ancestor ({data[fca]["label"]}) already found")
 
+            images = []
             # Iterate through the sorted list of ids by their respective layer ordering
-            for id_, prob in sorted(zip(found_ids, id_probs), key=lambda l: data[l[0]]["layer"]):
+            for id_, prob in zip(found_ids, id_probs):
                 id_data = data[id_]
-
-                image = id_data["image"].convert("RGBA")
-                background = background.convert("RGBA")
-
-                x = id_data["coord_x"] - image.width // 2
-                y = id_data["coord_y"] - image.height // 2
-
+                images.append(get_image(background, id_data, prob))
                 if "variants" in id_data:
                     idx = ids.index(id_data["variant_id"])
                     variant_prob = probs[idx]
-                    for var in sorted(id_data["variants"], key=lambda l: l["layer"] ):
+                    for var in id_data["variants"]:
+                        images.append(get_image(background, var, probs[idx]))
+
                         variant_prob -= 1 / len(id_data["variants"])
                         if variant_prob < 0:
                             break
-                        img = var["image"].convert("RGBA")
-                        x_ = var["coord_x"] - image.width // 2
-                        y_ = var["coord_y"] - image.height // 2
-                        background.paste(img, (x_,y_), img)
 
-                img = image.copy()
-
-                r, g, b, a = img.split()
-                a = a.point(lambda p: int(p * prob))
-                img = Image.merge("RGBA", (r, g, b, a))
-
-                overlay = Image.new("RGBA", background.size, (0, 0, 0, 0))
-                overlay.paste(img, (x, y))
-
-                background = Image.alpha_composite(background, overlay)
+            for image, _ in sorted(images, key=lambda x: x[1]):
+                background = Image.alpha_composite(background, image)
 
         # Save final image to the destination folder
-        try:
-            os.makedirs(out_dir, exist_ok=True)
-            background.save(os.path.join(out_dir, "env_generated_2.png"))
-        except Exception as e:
-            print(e)
+        if out_path:
+            try:
+                background.save(out_path)
+            except Exception as e:
+                print(e)
+
 
 if __name__ == "__main__":
     ids = [
