@@ -1,7 +1,5 @@
 import pandas as pd
 import requests
-import json
-
 
 def create_parent_mapping(input_csv='data/class_labels_indices.csv', output_csv='data/audioset_parent_mapping.csv'):
     # 1. Download the official AudioSet ontology
@@ -83,11 +81,6 @@ def create_parent_mapping(input_csv='data/class_labels_indices.csv', output_csv=
     print(f"Success! Mapping saved to {output_csv}")
     print("\nSample Output:")
     print(result_df.head(10))
-
-    # Optional: If you strictly needed a Dictionary for Python use
-    # final_dict = result_df.groupby('display_name')['parent_display_name'].apply(list).to_dict()
-    # print("\nDictionary Representation (Child -> [Parents]):")
-    # print(str(final_dict)[:500] + "...")
 
 
 if __name__ == "__main__":

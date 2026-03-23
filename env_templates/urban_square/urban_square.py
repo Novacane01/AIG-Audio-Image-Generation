@@ -71,7 +71,7 @@ class UrbanSquareTemplate:
         return ancestors
 
     # Generate a composite image given a list of assets supported by the environment
-    def generate_env(self, ids: list[str] | None = None, probs: list[float] | None = None, out_path = None, threshold = 0.10):
+    def generate_env(self, ids: list[str] | None = None, probs: list[float] | None = None, out_path = None, threshold = 0.15):
         if ids is None:
             ids = []
         if probs is None:
@@ -118,7 +118,7 @@ class UrbanSquareTemplate:
                         found_ids.append(fca)
                         id_probs.append(prob)
                         valid_template_ids.remove(fca)
-                        if fca in self.alternate_map:
+                        if fca in self.alternate_map and self.alternate_map[fca] in valid_template_ids:
                             valid_template_ids.remove(self.alternate_map[fca])
 
                     else:
@@ -132,6 +132,9 @@ class UrbanSquareTemplate:
                 if "variants" in id_data:
                     idx = ids.index(id_data["variant_id"])
                     variant_prob = probs[idx]
+                    if variant_prob < threshold:
+                        continue
+
                     for var in id_data["variants"]:
                         images.append(get_image(background, var, probs[idx]))
 
@@ -152,21 +155,11 @@ class UrbanSquareTemplate:
 
 if __name__ == "__main__":
     ids = [
-        "/m/09x0r",
-        "/m/04rlf",
-        "/m/015p6",
-        "/m/0838f",
-        "/m/01bjv",
-        "/m/06mb1",
-        "/m/0k5j",
-        "/m/0395lw",
-        "/m/0bt9lr",
-        "/m/07yv9",
-    "/m/03kmc9"
+        "/m/0bt9lr"
     ]
     import random
 
-    probabilities = [1 for _ in ids]
+    probabilities = [0.5 for _ in ids]
 
     template = UrbanSquareTemplate("../../data/audioset_parent_mapping.csv")
-    template.generate_env(ids, probabilities)
+    template.generate_env(out_path="./out.png")

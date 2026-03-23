@@ -39,25 +39,35 @@ def beats_predict_labels(audio):
 
     return label_idx, label_name, label_prob[0]
 
-def stream_audio_chunks(path, chunk_length_seconds = None):
+def stream_audio_chunks(path, chunk_length_seconds, stride_seconds=1.0, target_sr=16000):
     with sf.SoundFile(path) as f:
-        sr = f.samplerate
-        block_size = int(chunk_length_seconds * sr) if chunk_length_seconds is not None else -1
-        while True:
-            data = f.read(block_size)
-            if len(data) == 0:
-                break
+        orig_sr = f.samplerate
 
-            if data.ndim == 2:
-                data = data.mean(axis=1)
+        chunk_size = int(chunk_length_seconds * orig_sr)
+        stride_size = int(stride_seconds * orig_sr)
 
-            data = librosa.resample(data, orig_sr=sr, target_sr=16000)
-            yield data
+        buffer = f.read(chunk_size)
+
+        if buffer.ndim == 2:
+            buffer = buffer.mean(axis=1)
+
+        while len(buffer) == chunk_size:
+            # Resample
+            chunk = librosa.resample(buffer, orig_sr=orig_sr, target_sr=target_sr)
+            yield chunk
+
+            # Move forward by stride
+            f.seek(f.tell() - (chunk_size - stride_size))
+
+            buffer = f.read(chunk_size)
+
+            if buffer.ndim == 2:
+                buffer = buffer.mean(axis=1)
 
 def get_label_probs(audio_path):
     label_probs = {}
 
-    for chunk in stream_audio_chunks(audio_path, 2):
+    for chunk in stream_audio_chunks(audio_path, 5):
         label_idxs, label_names, probs = beats_predict_labels(chunk[np.newaxis, :])
         for idx, name, prob in zip(label_idxs, label_names, probs):
             if idx not in label_probs:
@@ -67,17 +77,17 @@ def get_label_probs(audio_path):
 
     return label_probs
 
-# Get predicted labels from the specified audio with a probability higher than the given threshold
+# Get predicted labels from the specified audio
 def get_audio_summary(audio_path):
     summary = {}
     label_probs = get_label_probs(audio_path=audio_path)
     for idx, d in label_probs.items():
-        # Metric 1: Max Confidence (Did it exist?)
-        max_conf = max(d["probs"])
+        r = 2
+        avg_conf = pow(sum(np.pow(d['probs'],r))/len(d['probs']), 1/r)
 
         summary[idx] = {
             "display_name": d["display_name"],
-            "max_confidence": max_conf
+            "avg_confidence": avg_conf
         }
     return summary
 
@@ -95,14 +105,14 @@ def generate_images(path):
         print(f"Generating audio summary for {audio_file}...")
         summary = get_audio_summary(audio_file)
 
-        print(sorted(summary.items(), key=lambda x: x[1]["max_confidence"], reverse=True)[:10])
+        print(sorted(summary.items(), key=lambda x: x[1]["avg_confidence"], reverse=True)[:10])
 
         template = UrbanSquareTemplate("data/audioset_parent_mapping.csv")
 
-        labels, probs = zip(*[(str(k).lower(), v["max_confidence"]) for k, v in summary.items()])
+        labels, probs = zip(*[(str(k).lower(), v["avg_confidence"]) for k, v in summary.items()])
 
         file_name = os.path.splitext(audio_file.split("/")[-1])[0]
-        template.generate_env(labels, probs, out_path=f"./env_templates/urban_square/out/{file_name}.png")
+        template.generate_env(labels, probs, out_path=f"./env_templates/urban_square/out2/{file_name}.png")
 
 
 if __name__ == "__main__":
